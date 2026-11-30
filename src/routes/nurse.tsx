@@ -2,12 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Mic, Square, ChevronDown } from "lucide-react";
+import { Mic, Square, ChevronDown, LogOut, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { translateReply } from "@/lib/pukaar.functions";
 import { URGENCY_ORDER, langName, type Urgency } from "@/lib/triage";
-import { beep, createRecognition, lsGet, lsSet } from "@/lib/browser-speech";
+import { beep, createRecognition } from "@/lib/browser-speech";
 
 export const Route = createFileRoute("/nurse")({
   head: () => ({
@@ -20,8 +20,64 @@ export const Route = createFileRoute("/nurse")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: NursePage,
+  component: NurseGate,
 });
+
+// DEMO-ONLY staff login for the hackathon prototype. These credentials are public on purpose
+// so judges can try the dashboard. A real deployment uses hospital staff accounts with
+// server-side authentication and row-level security (see README roadmap).
+const DEMO_STAFF = [
+  { id: "N101", pin: "1234", name: "Nurse Priya" },
+  { id: "N102", pin: "5678", name: "Nurse Anitha" },
+];
+const SESSION_KEY = "pukaar.staff";
+
+function ssGet(k: string): string | null { try { return sessionStorage.getItem(k); } catch { return null; } }
+function ssSet(k: string, v: string) { try { sessionStorage.setItem(k, v); } catch { /* ignore */ } }
+function ssDel(k: string) { try { sessionStorage.removeItem(k); } catch { /* ignore */ } }
+
+function NurseGate() {
+  const [nurse, setNurse] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => { setNurse(ssGet(SESSION_KEY)); setReady(true); }, []);
+  if (!ready) return null;
+  if (!nurse) return <Login onLogin={(n) => { ssSet(SESSION_KEY, n); setNurse(n); }} />;
+  return <NursePage nurse={nurse} onLogout={() => { ssDel(SESSION_KEY); setNurse(null); }} />;
+}
+
+function Login({ onLogin }: { onLogin: (name: string) => void }) {
+  const [id, setId] = useState("");
+  const [pin, setPin] = useState("");
+  const [err, setErr] = useState("");
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const s = DEMO_STAFF.find((x) => x.id === id.trim().toUpperCase() && x.pin === pin.trim());
+    if (!s) { setErr("Wrong Staff ID or PIN."); return; }
+    onLogin(s.name);
+  }
+  return (
+    <div className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center px-4 py-10">
+      <div className="rounded-2xl border bg-card p-6 shadow-sm">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-accent-foreground"><Lock className="h-6 w-6" /></div>
+        <h1 className="mt-4 text-2xl font-extrabold">Nurse login</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Ward 3 · Pukaar staff access</p>
+        <form className="mt-5 flex flex-col gap-3" onSubmit={submit}>
+          <label className="text-sm font-semibold">Staff ID
+            <input value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" placeholder="e.g. N101"
+              className="mt-1 w-full rounded-lg border-2 px-3 py-2 text-base" />
+          </label>
+          <label className="text-sm font-semibold">PIN
+            <input value={pin} onChange={(e) => setPin(e.target.value)} type="password" inputMode="numeric" autoComplete="current-password"
+              className="mt-1 w-full rounded-lg border-2 px-3 py-2 text-base" />
+          </label>
+          {err && <p role="alert" className="text-sm font-semibold text-urgent">{err}</p>}
+          <button type="submit" className="mt-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground">Log in</button>
+        </form>
+        <p className="mt-4 rounded-lg bg-secondary px-3 py-2 text-xs text-muted-foreground">Demo access: Staff ID <b>N101</b>, PIN <b>1234</b></p>
+      </div>
+    </div>
+  );
+}
 
 type Req = Tables<"requests">;
 const KEY = ["requests"] as const;
@@ -44,14 +100,12 @@ const DEMO = [
   { bed_id: "4", original_text: "My pain is coming back, can I get my pain medicine?", detected_language: "en-IN", english_translation: "My pain is coming back, can I get my pain medicine?", category: "Pain", urgency: "AMBER", short_summary: "Requests pain medicine", ago: 3 },
 ] as const;
 
-function NursePage() {
+function NursePage({ nurse, onLogout }: { nurse: string; onLogout: () => void }) {
   const qc = useQueryClient();
   const { data = [] } = useQuery({ queryKey: KEY, queryFn: fetchRequests });
-  const [nurse, setNurse] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [showHistory, setShowHistory] = useState(false);
 
-  useEffect(() => { setNurse(lsGet("pukaar.nurse") ?? "Nurse Priya"); }, []);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
   useEffect(() => {
@@ -92,16 +146,12 @@ function NursePage() {
     return s;
   }, [data, now]);
 
-  const stats = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const t = data.filter((r) => new Date(r.created_at) >= today);
-    const acked = t.filter((r) => r.acknowledged_at);
-    const avg = acked.length ? acked.reduce((s, r) => s + (new Date(r.acknowledged_at!).getTime() - new Date(r.created_at).getTime()), 0) / acked.length / 60000 : null;
-    const cat: Record<string, number> = {};
-    for (const r of t) cat[r.category] = (cat[r.category] ?? 0) + 1;
-    const top = Object.entries(cat).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—";
-    return { open: active.length, avg, red: t.filter((r) => r.urgency === "RED").length, top };
-  }, [data, active.length]);
+  // Counts of open requests by urgency.
+  const counts = useMemo(() => ({
+    red: active.filter((r) => r.urgency === "RED").length,
+    amber: active.filter((r) => r.urgency === "AMBER").length,
+    green: active.filter((r) => r.urgency === "GREEN").length,
+  }), [active]);
 
   async function update(id: string, patch: Partial<Req>) {
     qc.setQueryData<Req[]>(KEY, (old) => old?.map((r) => (r.id === id ? { ...r, ...patch } : r)));
@@ -130,23 +180,20 @@ function NursePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold">Nurse Dashboard · Ward 3</h1>
-          <label className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-            Your name
-            <input value={nurse} onChange={(e) => { setNurse(e.target.value); lsSet("pukaar.nurse", e.target.value); }}
-              className="rounded-lg border-2 px-3 py-1.5 text-base text-foreground" aria-label="Nurse name" />
-          </label>
+          <p className="mt-2 text-sm text-muted-foreground">Logged in as <b className="text-foreground">{nurse}</b></p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button onClick={() => void loadDemo()} className="rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground">Load demo data</button>
           <button onClick={() => void clearAll()} className="rounded-xl border-2 px-4 py-2 font-semibold">Clear all</button>
+          <button onClick={onLogout} className="flex items-center gap-1 rounded-xl border-2 px-4 py-2 font-semibold"><LogOut className="h-4 w-4" /> Log out</button>
         </div>
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Open requests" value={String(stats.open)} />
-        <Stat label="Avg response today" value={stats.avg == null ? "—" : `${stats.avg.toFixed(1)} min`} />
-        <Stat label="RED today" value={String(stats.red)} />
-        <Stat label="Most common" value={stats.top} />
+        <Stat label="Open requests" value={String(active.length)} />
+        <Stat label="Red (urgent)" value={String(counts.red)} tone="text-urgent" />
+        <Stat label="Amber (soon)" value={String(counts.amber)} tone="text-warn" />
+        <Stat label="Green (routine)" value={String(counts.green)} tone="text-calm" />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -175,11 +222,11 @@ function NursePage() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="rounded-2xl border bg-card p-4">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 truncate text-2xl font-extrabold">{value}</div>
+      <div className={`mt-1 truncate text-2xl font-extrabold ${tone ?? ""}`}>{value}</div>
     </div>
   );
 }
