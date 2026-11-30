@@ -31,6 +31,7 @@ export function langName(code: string | null | undefined): string {
 }
 
 // Deterministic safety net: any match forces RED, so the AI can never downgrade an emergency.
+// Note: generic "pain" words are deliberately NOT here (only chest pain), so ordinary pain stays AMBER.
 export const EMERGENCY_KEYWORDS: string[] = [
   // English
   "chest pain", "can't breathe", "cant breathe", "cannot breathe", "not breathing", "breathless",
@@ -39,7 +40,7 @@ export const EMERGENCY_KEYWORDS: string[] = [
   // Hindi / Hinglish
   "saans", "sans nahi", "सांस", "साँस", "सीने में दर्द", "छाती में दर्द", "खून", "गिर", "बेहोश", "दौरा",
   // Kannada
-  "ಎದೆ ನೋವು", "ನೋವು", "ಉಸಿರು", "ರಕ್ತ", "ಬಿದ್ದ", "ಪ್ರಜ್ಞೆ",
+  "ಎದೆ ನೋವು", "ಉಸಿರು", "ರಕ್ತ", "ಬಿದ್ದ", "ಪ್ರಜ್ಞೆ",
   // Tamil
   "மார்பு வலி", "மூச்சு", "இரத்தம்", "ரத்தம்", "விழுந்", "மயக்க",
   // Telugu
@@ -86,8 +87,10 @@ export function canSend(timestamps: number[], now: number, max = 3, windowMs = 5
   return timestamps.filter((t) => now - t < windowMs).length < max;
 }
 
-// Pre-translated status phrases spoken at the bedside.
-export const PHRASES: Record<"sent" | "onTheWay", Record<LangCode, string>> = {
+type PhraseKey = "sent" | "onTheWay" | "pressSpeak" | "listening" | "send" | "sending" | "typeInstead" | "placeholder";
+
+// Pre-translated phrases shown and spoken at the bedside, one per language.
+export const PHRASES: Record<PhraseKey, Record<LangCode, string>> = {
   sent: {
     "hi-IN": "अनुरोध भेज दिया गया है, नर्स आ रही हैं",
     "kn-IN": "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ, ನರ್ಸ್ ಬರುತ್ತಿದ್ದಾರೆ",
@@ -109,5 +112,71 @@ export const PHRASES: Record<"sent" | "onTheWay", Record<LangCode, string>> = {
     "bn-IN": "নার্স পথে আছেন",
     "ur-IN": "نرس راستے میں ہیں",
     "en-IN": "Nurse is on the way",
+  },
+  pressSpeak: {
+    "hi-IN": "दबाएं और बोलें",
+    "kn-IN": "ಒತ್ತಿ ಮಾತನಾಡಿ",
+    "ta-IN": "அழுத்தி பேசுங்கள்",
+    "te-IN": "నొక్కి మాట్లాడండి",
+    "ml-IN": "അമർത്തി സംസാരിക്കൂ",
+    "mr-IN": "दाबा आणि बोला",
+    "bn-IN": "চাপুন এবং বলুন",
+    "ur-IN": "دبائیں اور بولیں",
+    "en-IN": "Press and Speak",
+  },
+  listening: {
+    "hi-IN": "सुन रहे हैं… रोकने के लिए दबाएं",
+    "kn-IN": "ಕೇಳುತ್ತಿದೆ… ನಿಲ್ಲಿಸಲು ಒತ್ತಿ",
+    "ta-IN": "கேட்கிறது… நிறுத்த அழுத்தவும்",
+    "te-IN": "వింటోంది… ఆపడానికి నొక్కండి",
+    "ml-IN": "കേൾക്കുന്നു… നിർത്താൻ അമർത്തുക",
+    "mr-IN": "ऐकत आहे… थांबवण्यासाठी दाबा",
+    "bn-IN": "শুনছি… থামাতে চাপুন",
+    "ur-IN": "سن رہے ہیں… روکنے کے لیے دبائیں",
+    "en-IN": "Listening… tap to stop",
+  },
+  send: {
+    "hi-IN": "भेजें",
+    "kn-IN": "ಕಳುಹಿಸಿ",
+    "ta-IN": "அனுப்பு",
+    "te-IN": "పంపండి",
+    "ml-IN": "അയയ്ക്കുക",
+    "mr-IN": "पाठवा",
+    "bn-IN": "পাঠান",
+    "ur-IN": "بھیجیں",
+    "en-IN": "Send",
+  },
+  sending: {
+    "hi-IN": "भेज रहे हैं…",
+    "kn-IN": "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",
+    "ta-IN": "அனுப்பப்படுகிறது…",
+    "te-IN": "పంపుతోంది…",
+    "ml-IN": "അയയ്ക്കുന്നു…",
+    "mr-IN": "पाठवत आहे…",
+    "bn-IN": "পাঠানো হচ্ছে…",
+    "ur-IN": "بھیج رہے ہیں…",
+    "en-IN": "Sending…",
+  },
+  typeInstead: {
+    "hi-IN": "लिखकर भेजें",
+    "kn-IN": "ಟೈಪ್ ಮಾಡಿ ಕಳುಹಿಸಿ",
+    "ta-IN": "தட்டச்சு செய்து அனுப்புங்கள்",
+    "te-IN": "టైప్ చేసి పంపండి",
+    "ml-IN": "ടൈപ്പ് ചെയ്ത് അയയ്ക്കുക",
+    "mr-IN": "टाइप करून पाठवा",
+    "bn-IN": "টাইপ করে পাঠান",
+    "ur-IN": "لکھ کر بھیجیں",
+    "en-IN": "Type instead",
+  },
+  placeholder: {
+    "hi-IN": "अपनी ज़रूरत लिखें…",
+    "kn-IN": "ನಿಮ್ಮ ಅಗತ್ಯವನ್ನು ಬರೆಯಿರಿ…",
+    "ta-IN": "உங்கள் தேவையை எழுதுங்கள்…",
+    "te-IN": "మీ అవసరం రాయండి…",
+    "ml-IN": "നിങ്ങളുടെ ആവശ്യം എഴുതുക…",
+    "mr-IN": "तुमची गरज लिहा…",
+    "bn-IN": "আপনার প্রয়োজন লিখুন…",
+    "ur-IN": "اپنی ضرورت لکھیں…",
+    "en-IN": "Type your need…",
   },
 };
