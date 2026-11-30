@@ -6,10 +6,10 @@ import { Mic, Languages, BellRing } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Pukaar — Speak in your language" },
+      { title: "Pukaar — Get the help needed, no matter the language" },
       { name: "description", content: "Voice-first, multilingual nurse call for Indian hospital wards." },
-      { property: "og:title", content: "Pukaar — Speak in your language" },
-      { property: "og:description", content: "The right patient gets the nurse first." },
+      { property: "og:title", content: "Pukaar — Get the help needed, no matter the language" },
+      { property: "og:description", content: "Voice-first, multilingual nurse call for Indian hospital wards." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -18,9 +18,9 @@ export const Route = createFileRoute("/")({
 });
 
 const STEPS = [
-  { icon: Mic, title: "Patient speaks", text: "Press one big button and speak in Hindi, Kannada, Tamil or 6 more languages." },
+  { icon: Mic, title: "Patient speaks", text: "Request the assistance needed in over six languages, such as English, Hindi, Kannada and more." },
   { icon: Languages, title: "AI understands", text: "Pukaar translates to English and rates urgency: red, amber or green." },
-  { icon: BellRing, title: "Nurse responds", text: "The most urgent bed rises to the top. The reply is spoken back in the patient's language." },
+  { icon: BellRing, title: "Nurse responds", text: "The requests are prioritized in order of urgency, then duly responded to by the nurses." },
 ];
 
 function Index() {
@@ -29,10 +29,9 @@ function Index() {
   return (
     <div className="mx-auto max-w-5xl px-5 py-12">
       <section className="text-center">
-        <p className="text-sm font-semibold uppercase tracking-widest text-primary">Nurse call · Ward 3</p>
-        <h1 className="mt-3 text-6xl font-extrabold tracking-tight text-foreground sm:text-7xl">Pukaar</h1>
+        <h1 className="text-6xl font-extrabold tracking-tight text-foreground sm:text-7xl">Pukaar</h1>
         <p className="mx-auto mt-4 max-w-2xl text-xl text-muted-foreground sm:text-2xl">
-          Speak in your language. The right patient gets the nurse first.
+          Get the help needed, no matter the language.
         </p>
         <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
           <Link to="/bed/$bedId" params={{ bedId: "7" }} className="rounded-2xl bg-primary px-8 py-5 text-lg font-bold text-primary-foreground shadow-lg hover:bg-primary/90">
