@@ -86,7 +86,7 @@ function BedPage() {
     try { list = JSON.parse(lsGet(key) ?? "[]") as number[]; } catch { list = []; }
     const now = Date.now();
     if (!canSend(list, now)) {
-      setError("Your request is already sent. A nurse is coming. · आपका अनुरोध भेजा जा चुका है।");
+      setError(`${PHRASES.sent[lang]} ✓`);
       return false;
     }
     lsSet(key, JSON.stringify([...list.filter((t) => now - t < 5 * 60_000), now]));
@@ -118,7 +118,7 @@ function BedPage() {
       .single();
     if (err || !data) {
       setStatus("idle");
-      setError("Could not send. Please press again or use the bell. · फिर से दबाएं");
+      setError("Could not send. Please press again.");
       return;
     }
     setRequestId(data.id);
@@ -158,11 +158,13 @@ function BedPage() {
   }
 
   const card =
-    status === "sending" ? { cls: "bg-accent text-accent-foreground", t: "Sending… · भेज रहे हैं…" }
+    status === "sending" ? { cls: "bg-accent text-accent-foreground", t: PHRASES.sending[lang] }
     : status === "open" ? { cls: "bg-accent text-accent-foreground", t: PHRASES.sent[lang] }
     : status === "on_the_way" ? { cls: "bg-calm text-calm-foreground", t: `${PHRASES.onTheWay[lang]}${claimedBy ? ` — ${claimedBy}` : ""}` }
     : status === "resolved" ? { cls: "bg-secondary text-secondary-foreground", t: "✓" }
     : null;
+
+  const isRtl = lang === "ur-IN";
 
   return (
     <div className="mx-auto max-w-md px-4 py-6">
@@ -178,11 +180,10 @@ function BedPage() {
       </div>
 
       <div className="mt-8 flex flex-col items-center">
-        <button onClick={toggleMic} aria-label="Press and Speak"
-          className={`flex h-56 w-56 flex-col items-center justify-center rounded-full text-primary-foreground shadow-2xl transition-transform active:scale-95 ${listening ? "animate-urgent bg-urgent" : "bg-primary"}`}>
+        <button onClick={toggleMic} aria-label={PHRASES.pressSpeak[lang]} dir={isRtl ? "rtl" : "ltr"}
+          className={`flex h-56 w-56 flex-col items-center justify-center rounded-full px-6 text-center text-primary-foreground shadow-2xl transition-transform active:scale-95 ${listening ? "animate-urgent bg-urgent" : "bg-primary"}`}>
           {listening ? <Square className="h-16 w-16" /> : <Mic className="h-20 w-20" />}
-          <span className="mt-3 text-xl font-bold">{listening ? "Listening… tap to stop" : "Press and Speak"}</span>
-          {!listening && <span className="text-xl font-bold">बोलिए</span>}
+          <span className="mt-3 text-xl font-bold leading-snug">{listening ? PHRASES.listening[lang] : PHRASES.pressSpeak[lang]}</span>
         </button>
         {transcript && <p className="mt-4 rounded-xl bg-secondary px-4 py-3 text-center text-lg">“{transcript}”</p>}
       </div>
@@ -208,12 +209,14 @@ function BedPage() {
 
       <div className="mt-6">
         {!showType ? (
-          <button onClick={() => setShowType(true)} className="w-full rounded-xl py-3 text-lg font-semibold text-primary underline">Type instead</button>
+          <button onClick={() => setShowType(true)} className="w-full rounded-xl py-3 text-lg font-semibold text-primary underline">{PHRASES.typeInstead[lang]}</button>
         ) : (
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(typed); }}>
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type your need…" aria-label="Type your need"
+          <form className="flex gap-2" dir={isRtl ? "rtl" : "ltr"} onSubmit={(e) => { e.preventDefault(); void send(typed); }}>
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={PHRASES.placeholder[lang]} aria-label={PHRASES.placeholder[lang]}
               className="min-w-0 flex-1 rounded-xl border-2 px-4 py-3 text-lg" />
-            <button type="submit" aria-label="Send" className="rounded-xl bg-primary px-5 text-primary-foreground"><Send className="h-6 w-6" /></button>
+            <button type="submit" aria-label={PHRASES.send[lang]} className="flex items-center gap-2 rounded-xl bg-primary px-4 font-bold text-primary-foreground">
+              <Send className="h-5 w-5" />{PHRASES.send[lang]}
+            </button>
           </form>
         )}
       </div>
