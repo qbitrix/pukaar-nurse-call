@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as NurseRouteImport } from './routes/nurse'
+import { Route as BedBedIdRouteImport } from './routes/bed.$bedId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NurseRoute = NurseRouteImport.update({
+  id: '/nurse',
+  path: '/nurse',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BedBedIdRoute = BedBedIdRouteImport.update({
+  id: '/bed/$bedId',
+  path: '/bed/$bedId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/nurse': typeof NurseRoute
+  '/bed/$bedId': typeof BedBedIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/nurse': typeof NurseRoute
+  '/bed/$bedId': typeof BedBedIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/nurse': typeof NurseRoute
+  '/bed/$bedId': typeof BedBedIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/nurse' | '/bed/$bedId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/nurse' | '/bed/$bedId'
+  id: '__root__' | '/' | '/nurse' | '/bed/$bedId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  NurseRoute: typeof NurseRoute
+  BedBedIdRoute: typeof BedBedIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nurse': {
+      id: '/nurse'
+      path: '/nurse'
+      fullPath: '/nurse'
+      preLoaderRoute: typeof NurseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bed/$bedId': {
+      id: '/bed/$bedId'
+      path: '/bed/$bedId'
+      fullPath: '/bed/$bedId'
+      preLoaderRoute: typeof BedBedIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  NurseRoute: NurseRoute,
+  BedBedIdRoute: BedBedIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -30,6 +30,14 @@
  */
 
 @theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-urgent: var(--urgent);
+  --color-urgent-foreground: var(--urgent-foreground);
+  --color-warn: var(--warn);
+  --color-warn-foreground: var(--warn-foreground);
+  --color-calm: var(--calm);
+  --color-calm-foreground: var(--calm-foreground);
+  --color-flag: var(--flag);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -80,14 +88,21 @@
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
+  --primary: oklch(0.546 0.215 262.9);
+  --primary-foreground: oklch(0.99 0 0);
+  --urgent: oklch(0.577 0.225 27);
+  --urgent-foreground: oklch(0.99 0 0);
+  --warn: oklch(0.77 0.165 70);
+  --warn-foreground: oklch(0.25 0.06 60);
+  --calm: oklch(0.63 0.16 150);
+  --calm-foreground: oklch(0.99 0 0);
+  --flag: oklch(0.95 0.1 100);
+  --secondary: oklch(0.965 0.018 255);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
   --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
+  --accent: oklch(0.95 0.03 258);
+  --accent-foreground: oklch(0.4 0.18 263);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.929 0.013 255.508);
@@ -154,3 +169,10 @@
     color: var(--color-foreground);
   }
 }
+
+@keyframes urgent-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--urgent) 55%, transparent); }
+  50% { box-shadow: 0 0 0 10px color-mix(in oklab, var(--urgent) 0%, transparent); }
+}
+@utility animate-urgent { animation: urgent-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-urgent { animation: none; } }
